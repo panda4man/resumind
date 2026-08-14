@@ -11,7 +11,7 @@ class RecentRejectionsWidget extends BaseWidget
 {
     protected static ?string $heading = 'Recent Rejections';
 
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 3;
 
     public function table(Table $table): Table
     {
