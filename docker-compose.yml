@@ -28,7 +28,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: resumind_app
-    restart: unless-stopped
+    restart: always
     environment:
       <<: *app-env
     volumes:
@@ -46,7 +46,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: resumind_queue
-    restart: unless-stopped
+    restart: always
     environment:
       <<: *app-env
       CONTAINER_ROLE: queue
@@ -61,7 +61,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: resumind_redis
-    restart: unless-stopped
+    restart: always
     volumes:
       - ./data/redis:/data
     networks:
@@ -70,7 +70,7 @@ services:
   db:
     image: mysql:8.4
     container_name: resumind_db
-    restart: unless-stopped
+    restart: always
     environment:
       MYSQL_DATABASE: resumind
       MYSQL_USER: resumind
