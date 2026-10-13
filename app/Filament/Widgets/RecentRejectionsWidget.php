@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\JobApplicationResource;
 use App\Models\JobApplication;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -37,6 +38,7 @@ class RecentRejectionsWidget extends BaseWidget
                     ->searchable()
                     ->sortable(),
             ])
+            ->recordUrl(fn (JobApplication $record): string => JobApplicationResource::getUrl('view', ['record' => $record]))
             ->paginated(false);
     }
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\JobApplicationStatusesEnum;
+use App\Filament\Resources\JobApplicationResource;
 use App\Filament\Widgets\InterviewingApplicationsWidget;
 use App\Models\JobApplication;
 use App\Models\User;
@@ -53,5 +54,18 @@ class InterviewingApplicationsWidgetTest extends TestCase
 
         Livewire::test(InterviewingApplicationsWidget::class)
             ->assertCanSeeTableRecords([$newer, $older], inOrder: true);
+    }
+
+    public function test_widget_rows_link_to_job_application_view_page(): void
+    {
+        $app = JobApplication::factory()->create([
+            'status' => JobApplicationStatusesEnum::Interviewing->value,
+        ]);
+        $url = JobApplicationResource::getUrl('view', ['record' => $app]);
+
+        $component = Livewire::test(InterviewingApplicationsWidget::class);
+
+        $this->assertSame($url, $component->instance()->getTable()->getRecordUrl($app));
+        $component->assertSeeHtml($url);
     }
 }
