@@ -1,4 +1,5 @@
-FROM php:8.4-fpm
+# Pinned to the exact patched tag (CVE-2026-109618/109619): the deploy builds with 'up --build' (no --pull), so a floating tag reuses a stale cached base. Bump deliberately.
+FROM php:8.4.28-fpm
 
 # Install system dependencies + Node.js 24
 RUN apt-get update && apt-get install -y \
