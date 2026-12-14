@@ -16,7 +16,8 @@ RUN docker-php-ext-install pdo pdo_mysql mbstring zip exif pcntl bcmath gd intl 
 RUN pecl install redis && docker-php-ext-enable redis
 
 # Install Composer
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# Pinned to the version the Unraid image ran (2.11.3, 2026-12-14). Bump deliberately.
+COPY --from=composer:2.11.3 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 
@@ -54,6 +55,9 @@ RUN chmod +x /entrypoint.sh
 
 # Force PHP-FPM to listen on TCP
 RUN echo "listen = 127.0.0.1:9000" >> /usr/local/etc/php-fpm.d/zz-docker.conf
+
+# Explicit pool size (ondemand, max_children 4); see the file for why
+COPY ./docker/php-fpm/zz-pool.conf /usr/local/etc/php-fpm.d/zz-pool.conf
 
 EXPOSE 80
 

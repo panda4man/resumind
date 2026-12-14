@@ -25,7 +25,9 @@ if [ "$CONTAINER_ROLE" = "queue" ]; then
     done
 
     echo "Starting queue worker..."
-    exec php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    # One worker per queue container. --memory makes it exit (and restart) before
+    # it bloats; jobs set their own $timeout.
+    exec php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --max-jobs=500 --memory=128
 fi
 
 # App role: continue with migrations and services

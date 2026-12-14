@@ -1,0 +1,96 @@
+# Standalone-host variant (Dokploy on VM 200 `docker-private`, HOMELAB-140).
+# Point Dokploy's Compose Path at this file. Self-contained on purpose (no
+# `extends`): Dokploy re-serializes the compose file. Keep the environment block
+# in step with docker-compose.yml by hand.
+#
+# Differences from docker-compose.yml:
+# - No build on the host: Gitea Actions (.gitea/workflows/image.yml) builds the
+#   image and pushes it to zot. app and queue share it. TAG defaults to `main`;
+#   set it to a commit SHA in Dokploy's Environment tab to pin or roll back.
+#   pull_policy always so a redeploy picks up a new `main`.
+# - MySQL and Redis are pinned to the versions Unraid ran (8.4.13, 7.4.12) and
+#   pulled through zot.
+# - MySQL publishes no host port (Unraid had 3307). homelab-backup dumps it with
+#   docker exec, so nothing needs it from outside.
+# - mem_limit on every service, from the Unraid peak on 2026-12-14 (app 116 MiB,
+#   queue 53, db 441, redis 6) with headroom.
+# - Data lives in Dokploy's ../files dir (bind mounts), which survives redeploys.
+# - No env_file: set APP_KEY, DB_PASSWORD and DB_ROOT_PASSWORD in Dokploy's
+#   Environment tab. APP_KEY must match the old install, or encrypted values and
+#   sessions break.
+x-app-env: &app-env
+  APP_NAME: Resumind
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: ${APP_URL:-http://resumind.homelab}
+  ASSET_URL: ${APP_URL:-http://resumind.homelab}
+  APP_TIMEZONE: ${APP_TIMEZONE:-UTC}
+  APP_KEY: ${APP_KEY}
+  DB_CONNECTION: mysql
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: resumind
+  DB_USERNAME: resumind
+  DB_PASSWORD: ${DB_PASSWORD}
+  QUEUE_CONNECTION: redis
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  SESSION_DRIVER: database
+  CACHE_STORE: database
+  LOG_CHANNEL: stderr
+  OLLAMA_LLM_URL: ${OLLAMA_LLM_URL:-http://192.168.50.46:11434}
+  OLLAMA_LLM_MODEL: ${OLLAMA_LLM_MODEL:-qwen3:8b}
+
+services:
+  app:
+    image: registry.homelab/resumind:${TAG:-main}
+    pull_policy: always
+    container_name: resumind_app
+    restart: always
+    mem_limit: 320m
+    environment:
+      <<: *app-env
+    volumes:
+      - ../files/storage:/var/www/storage
+    ports:
+      - "${APP_PORT:-8085}:80"
+    depends_on:
+      - db
+      - redis
+
+  queue:
+    image: registry.homelab/resumind:${TAG:-main}
+    pull_policy: always
+    container_name: resumind_queue
+    restart: always
+    mem_limit: 192m
+    environment:
+      <<: *app-env
+      CONTAINER_ROLE: queue
+    volumes:
+      - ../files/storage:/var/www/storage
+    depends_on:
+      - app
+      - redis
+
+  redis:
+    image: registry.homelab/docker.io/library/redis:7.4.12-alpine
+    container_name: resumind_redis
+    restart: always
+    mem_limit: 64m
+    volumes:
+      - ../files/redis:/data
+
+  db:
+    image: registry.homelab/docker.io/library/mysql:8.4.13
+    container_name: resumind_db
+    restart: always
+    mem_limit: 640m
+    environment:
+      MYSQL_DATABASE: resumind
+      MYSQL_USER: resumind
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ../files/mysql:/var/lib/mysql
